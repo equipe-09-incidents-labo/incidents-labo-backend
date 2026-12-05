@@ -9,8 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
-import ca.cegep.incidents.enums.Priorite;
-import ca.cegep.incidents.enums.Statut;
+import ca.cegep.incidents.common.enums.Priorite;
+import ca.cegep.incidents.common.enums.Statut;
 import ca.cegep.incidents.model.Incident;
 
 class IncidentRepositoryTest {

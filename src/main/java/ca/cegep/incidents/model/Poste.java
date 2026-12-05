@@ -1,6 +1,6 @@
 package ca.cegep.incidents.model;
 
-import ca.cegep.incidents.enums.Etat;
+import ca.cegep.incidents.common.enums.Etat;
 
 /** MODÈLE : un poste informatique (ordinateur) situé dans un {@link Local}. */
 public class Poste {

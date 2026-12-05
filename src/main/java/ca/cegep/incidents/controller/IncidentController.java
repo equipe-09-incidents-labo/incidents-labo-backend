@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import ca.cegep.incidents.enums.Priorite;
-import ca.cegep.incidents.enums.Statut;
+import ca.cegep.incidents.common.enums.Priorite;
+import ca.cegep.incidents.common.enums.Statut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
 

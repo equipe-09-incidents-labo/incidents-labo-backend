@@ -2,8 +2,8 @@ package ca.cegep.incidents.model;
 
 import java.time.LocalDateTime;
 
-import ca.cegep.incidents.enums.Priorite;
-import ca.cegep.incidents.enums.Statut;
+import ca.cegep.incidents.common.enums.Priorite;
+import ca.cegep.incidents.common.enums.Statut;
 
 /**
  * MODÈLE : un incident signalé par un étudiant sur un {@link Poste} d'un local.

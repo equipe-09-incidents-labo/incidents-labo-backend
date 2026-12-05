@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Repository;
 
-import ca.cegep.incidents.enums.Etat;
+import ca.cegep.incidents.common.enums.Etat;
 import ca.cegep.incidents.model.Poste;
 
 /** Accès aux données : les postes sont gardés en mémoire (perdus à l'arrêt de l'application). */

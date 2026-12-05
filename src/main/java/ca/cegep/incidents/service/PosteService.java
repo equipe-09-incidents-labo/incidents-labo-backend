@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import ca.cegep.incidents.enums.Etat;
+import ca.cegep.incidents.common.enums.Etat;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.LocalRepository;

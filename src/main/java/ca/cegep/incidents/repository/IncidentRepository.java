@@ -9,8 +9,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Repository;
 
-import ca.cegep.incidents.enums.Priorite;
-import ca.cegep.incidents.enums.Statut;
+import ca.cegep.incidents.common.enums.Priorite;
+import ca.cegep.incidents.common.enums.Statut;
 import ca.cegep.incidents.model.Incident;
 
 /**

@@ -2,8 +2,13 @@ package ca.cegep.incidents.model;
 
 import java.time.LocalDateTime;
 
+import ca.cegep.incidents.enums.Priorite;
+import ca.cegep.incidents.enums.Statut;
+
 /**
  * MODÈLE : un incident signalé par un étudiant sur un {@link Poste} d'un local.
+ * 
+ * DONE
  * Code smell volontaire (semaine 6) : Primitive Obsession — {@code priorite} et {@code statut}
  * sont représentés par de simples {@code String} partout dans le code (modèle, service,
  * contrôleur) plutôt que par des enums, ce qui autorise des valeurs invalides et disperse la
@@ -13,8 +18,8 @@ public class Incident {
 
     private Long id;
     private String description;
-    private String priorite; // BASSE, MOYENNE ou HAUTE
-    private String statut; // OUVERT, ASSIGNE, EN_COURS, RESOLU ou FERME
+    private Priorite priorite; // BASSE, MOYENNE ou HAUTE - DONE
+    private Statut statut; // OUVERT, ASSIGNE, EN_COURS, RESOLU ou FERME - DONE
     private Long posteId;
     private LocalDateTime dateSignalement;
     private String technicienAssigne;
@@ -22,7 +27,7 @@ public class Incident {
     public Incident() {
     }
 
-    public Incident(Long id, String description, String priorite, String statut, Long posteId,
+    public Incident(Long id, String description, Priorite priorite, Statut statut, Long posteId,
             LocalDateTime dateSignalement, String technicienAssigne) {
         this.id = id;
         this.description = description;
@@ -34,7 +39,7 @@ public class Incident {
     }
 
     public Long getId() {
-        return id;
+        return this.id;
     }
 
     public void setId(Long id) {
@@ -42,31 +47,31 @@ public class Incident {
     }
 
     public String getDescription() {
-        return description;
+        return this.description;
     }
 
     public void setDescription(String description) {
         this.description = description;
     }
 
-    public String getPriorite() {
-        return priorite;
+    public Priorite getPriorite() {
+        return this.priorite;
     }
 
-    public void setPriorite(String priorite) {
+    public void setPriorite(Priorite priorite) {
         this.priorite = priorite;
     }
 
-    public String getStatut() {
-        return statut;
+    public Statut getStatut() {
+        return this.statut;
     }
 
-    public void setStatut(String statut) {
+    public void setStatut(Statut statut) {
         this.statut = statut;
     }
 
     public Long getPosteId() {
-        return posteId;
+        return this.posteId;
     }
 
     public void setPosteId(Long posteId) {
@@ -74,7 +79,7 @@ public class Incident {
     }
 
     public LocalDateTime getDateSignalement() {
-        return dateSignalement;
+        return this.dateSignalement;
     }
 
     public void setDateSignalement(LocalDateTime dateSignalement) {
@@ -82,7 +87,7 @@ public class Incident {
     }
 
     public String getTechnicienAssigne() {
-        return technicienAssigne;
+        return this.technicienAssigne;
     }
 
     public void setTechnicienAssigne(String technicienAssigne) {

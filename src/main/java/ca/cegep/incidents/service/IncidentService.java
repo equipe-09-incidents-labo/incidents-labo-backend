@@ -20,6 +20,10 @@ public class IncidentService {
     private static final int MAX_DELAI_HAUTE = 4;
     private static final int MAX_DELAI_MOYEN = 24;
     private static final int MAX_DELAI_BASSE = 72;
+    
+    private static final float FACTEUR_DELAI_HAUTE = 2f;
+    private static final float FACTEUR_DELAI_MOYEN = 1f;
+    private static final float FACTEUR_DELAI_BASSE = 0.5f;
 
     public IncidentService(IncidentRepository repository) {
         this.repository = repository;
@@ -142,17 +146,17 @@ public class IncidentService {
         int delai = 0;
         if (heuresEcoulees > 0) {
             if (priorite.equals(Priorite.HAUTE)) {
-                delai = heuresEcoulees * 2;
+                delai = (int) (heuresEcoulees * FACTEUR_DELAI_HAUTE);
                 if (delai > MAX_DELAI_HAUTE) {
                     delai = MAX_DELAI_HAUTE;
                 }
             } else if (priorite.equals(Priorite.MOYENNE)) {
-                delai = heuresEcoulees * 1;
+                delai = (int) (heuresEcoulees * FACTEUR_DELAI_MOYEN);
                 if (delai > MAX_DELAI_MOYEN) {
                     delai = MAX_DELAI_MOYEN;
                 }
             } else {
-                delai = heuresEcoulees / 2;
+                delai = (int) (heuresEcoulees * FACTEUR_DELAI_BASSE);
                 if (delai > MAX_DELAI_BASSE) {
                     delai = MAX_DELAI_BASSE;
                 }

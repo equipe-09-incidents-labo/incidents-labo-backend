@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+import ca.cegep.incidents.enums.Etat;
+
 /** CONTRÔLEUR REST : gestion des postes informatiques. */
 @RestController
 @RequestMapping("/api/postes")
@@ -36,13 +38,13 @@ public class PosteController {
     @ResponseStatus(HttpStatus.CREATED)
     public Poste creer(@RequestBody Map<String, Object> corps) {
         String numero = (String) corps.get("numero");
-        String etat = (String) corps.getOrDefault("etat", "FONCTIONNEL");
+        Etat etat = (Etat) corps.getOrDefault("etat", Etat.FONCTIONNEL);
         Long localId = Long.valueOf(corps.get("localId").toString());
         return service.creer(numero, etat, localId);
     }
 
     @PatchMapping("/{id}/etat")
-    public Poste changerEtat(@PathVariable Long id, @RequestBody Map<String, String> corps) {
+    public Poste changerEtat(@PathVariable Long id, @RequestBody Map<String, Etat> corps) {
         return service.changerEtat(id, corps.get("etat"));
     }
 

@@ -16,6 +16,10 @@ import ca.cegep.incidents.repository.IncidentRepository;
 public class IncidentService {
 
     private final IncidentRepository repository;
+    
+    private static final int MAX_DELAI_HAUTE = 4;
+    private static final int MAX_DELAI_MOYEN = 24;
+    private static final int MAX_DELAI_BASSE = 72;
 
     public IncidentService(IncidentRepository repository) {
         this.repository = repository;
@@ -126,6 +130,7 @@ public class IncidentService {
         return repository.save(incident);
     }
 
+
     /**
      * Calcule le délai cible de résolution (en heures) selon la priorité, plafonné.
      * Deux smells volontaires (semaine 6) : nombres magiques (plafonds/facteurs codés en dur)
@@ -138,18 +143,18 @@ public class IncidentService {
         if (heuresEcoulees > 0) {
             if (priorite.equals(Priorite.HAUTE)) {
                 delai = heuresEcoulees * 2;
-                if (delai > 4) {
-                    delai = 4;
+                if (delai > MAX_DELAI_HAUTE) {
+                    delai = MAX_DELAI_HAUTE;
                 }
             } else if (priorite.equals(Priorite.MOYENNE)) {
                 delai = heuresEcoulees * 1;
-                if (delai > 24) {
-                    delai = 24;
+                if (delai > MAX_DELAI_MOYEN) {
+                    delai = MAX_DELAI_MOYEN;
                 }
             } else {
                 delai = heuresEcoulees / 2;
-                if (delai > 72) {
-                    delai = 72;
+                if (delai > MAX_DELAI_BASSE) {
+                    delai = MAX_DELAI_BASSE;
                 }
             }
         }

@@ -1,12 +1,14 @@
 package ca.cegep.incidents.service;
 
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import ca.cegep.incidents.common.enums.Etat;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.LocalRepository;
 import ca.cegep.incidents.repository.PosteRepository;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /** Logique métier des postes informatiques. */
 @Service
@@ -33,7 +35,7 @@ public class PosteService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Poste", id));
     }
 
-    public Poste creer(String numero, String etat, Long localId) {
+    public Poste creer(String numero, Etat etat, Long localId) {
         if (numero == null || numero.isBlank()) {
             throw new IllegalArgumentException("Le numéro du poste est obligatoire");
         }
@@ -42,7 +44,7 @@ public class PosteService {
         return repository.save(poste);
     }
 
-    public Poste changerEtat(Long id, String nouvelEtat) {
+    public Poste changerEtat(Long id, Etat nouvelEtat) {
         Poste poste = trouver(id);
         poste.setEtat(nouvelEtat);
         return repository.save(poste);

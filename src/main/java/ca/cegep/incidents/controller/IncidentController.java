@@ -1,12 +1,25 @@
 package ca.cegep.incidents.controller;
 
-import ca.cegep.incidents.model.Incident;
-import ca.cegep.incidents.service.IncidentService;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import ca.cegep.incidents.common.enums.Priorite;
+import ca.cegep.incidents.common.enums.Statut;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.service.IncidentService;
 
 /** CONTRÔLEUR REST : signalement et suivi des incidents. */
 @RestController
@@ -33,7 +46,7 @@ public class IncidentController {
     @ResponseStatus(HttpStatus.CREATED)
     public Incident creer(@RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
-        String priorite = (String) corps.get("priorite");
+        Priorite priorite = (Priorite) corps.get("priorite");
         Long posteId = Long.valueOf(corps.get("posteId").toString());
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.creer(description, priorite, posteId, technicienAssigne);
@@ -42,14 +55,14 @@ public class IncidentController {
     @PutMapping("/{id}")
     public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
-        String priorite = (String) corps.get("priorite");
+        Priorite priorite = (Priorite) corps.get("priorite");
         Long posteId = Long.valueOf(corps.get("posteId").toString());
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.modifier(id, description, priorite, posteId, technicienAssigne);
     }
 
     @PatchMapping("/{id}/statut")
-    public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, String> corps) {
+    public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, Statut> corps) {
         return service.changerStatut(id, corps.get("statut"));
     }
 

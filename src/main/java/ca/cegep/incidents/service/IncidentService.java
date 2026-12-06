@@ -127,7 +127,7 @@ public class IncidentService {
     }
 
 
-    /**
+    /** DONE
      * Calcule le délai cible de résolution (en heures) selon la priorité, plafonné.
      * Deux smells volontaires (semaine 6) : nombres magiques (plafonds/facteurs codés en dur)
      * et chaîne de conditions répétée sur une String (la même structure « facteur × heures,
@@ -135,13 +135,11 @@ public class IncidentService {
      * (voir aussi le smell Primitive Obsession documenté sur {@link ca.cegep.incidents.model.Incident}).
      */
     public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
-        int delai = 0;
-        if (heuresEcoulees > 0) {
-            delai = (int) (heuresEcoulees * priorite.getFacteurDelai());
-            if (delai > priorite.getMaxDelai()) {
-                delai = priorite.getMaxDelai();
-            }
+        if (heuresEcoulees <= 0) {
+            return 0;
         }
-        return delai;
+
+        int delai = (int) (heuresEcoulees * priorite.getFacteurDelai());
+        return Math.min(delai, priorite.getMaxDelai());
     }
 }

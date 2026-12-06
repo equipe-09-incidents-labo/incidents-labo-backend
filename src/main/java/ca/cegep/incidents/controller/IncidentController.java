@@ -46,7 +46,7 @@ public class IncidentController {
     @ResponseStatus(HttpStatus.CREATED)
     public Incident creer(@RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
-        Priorite priorite = (Priorite) corps.get("priorite");
+        Priorite priorite = Priorite.valueOf((String) corps.get("priorite"));
         Long posteId = Long.valueOf(corps.get("posteId").toString());
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.creer(description, priorite, posteId, technicienAssigne);
@@ -55,7 +55,7 @@ public class IncidentController {
     @PutMapping("/{id}")
     public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
         String description = (String) corps.get("description");
-        Priorite priorite = (Priorite) corps.get("priorite");
+        Priorite priorite = Priorite.valueOf((String) corps.get("priorite"));
         Long posteId = Long.valueOf(corps.get("posteId").toString());
         String technicienAssigne = (String) corps.get("technicienAssigne");
         return service.modifier(id, description, priorite, posteId, technicienAssigne);

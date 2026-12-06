@@ -3,6 +3,8 @@ package ca.cegep.incidents.service;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import ca.cegep.incidents.common.enums.Priorite;
@@ -14,6 +16,8 @@ import ca.cegep.incidents.repository.IncidentRepository;
 /** Logique métier des incidents. */
 @Service
 public class IncidentService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(IncidentService.class);
 
     private final IncidentRepository repository;
 
@@ -84,7 +88,7 @@ public class IncidentService {
         return repository.save(incident);
     }
 
-    /**
+    /** DONE
      * Assigne un technicien à un incident et met à jour son statut.
      * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange validation,
      * mise en forme du nom, journalisation et transition de statut, au lieu de déléguer
@@ -99,33 +103,13 @@ public class IncidentService {
         }
 
         // mise en forme
-        String nomNettoye = technicien.trim();
-        StringBuilder nomMisEnForme = new StringBuilder();
-        for (int i = 0; i < nomNettoye.length(); i++) {
-            char caractere = nomNettoye.charAt(i);
-            if (i == 0) {
-                nomMisEnForme.append(Character.toUpperCase(caractere));
-            } else {
-                nomMisEnForme.append(Character.toLowerCase(caractere));
-            }
-        }
-
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
+        incident.nettoieEtSetTechnicienAssigne(technicien);
 
         // transistion de statut
-        if (incident.getStatut().equals(Statut.OUVERT)) {
-            incident.setStatut(Statut.ASSIGNE);
-        } else if (incident.getStatut().equals(Statut.ASSIGNE)) {
-            incident.setStatut(Statut.ASSIGNE);
-        } else if (incident.getStatut().equals(Statut.EN_COURS)) {
-            incident.setStatut(Statut.EN_COURS);
-        } else {
-            incident.setStatut(Statut.ASSIGNE);
-        }
+        incident.transitionDeStatut();
 
         // logging
-        System.out.println("Technicien " + incident.getTechnicienAssigne()
-                + " assigné à l'incident #" + incident.getId());
+        LOGGER.info("Technicien {} assigné à l'incident #{}", incident.getTechnicienAssigne(), incident.getId());
 
         return repository.save(incident);
     }

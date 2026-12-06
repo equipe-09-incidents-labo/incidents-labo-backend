@@ -38,6 +38,8 @@ public class Incident {
         this.technicienAssigne = technicienAssigne;
     }
 
+    // Setters & Getters
+
     public Long getId() {
         return this.id;
     }
@@ -92,5 +94,35 @@ public class Incident {
 
     public void setTechnicienAssigne(String technicienAssigne) {
         this.technicienAssigne = technicienAssigne;
+    }
+
+    // other
+
+    public void transitionDeStatut() {
+        if (this.getStatut().equals(Statut.OUVERT)) {
+            this.setStatut(Statut.ASSIGNE);
+        } else if (this.getStatut().equals(Statut.ASSIGNE)) {
+            this.setStatut(Statut.ASSIGNE);
+        } else if (this.getStatut().equals(Statut.EN_COURS)) {
+            this.setStatut(Statut.EN_COURS);
+        } else {
+            this.setStatut(Statut.ASSIGNE);
+        }
+    }
+
+    public void nettoieEtSetTechnicienAssigne(String nomTechnicien) {
+        String nomNettoye = technicienAssigne.trim();
+        StringBuilder nomMisEnForme = new StringBuilder();
+
+        for (int i = 0; i < nomNettoye.length(); i++) {
+            char caractere = nomNettoye.charAt(i);
+            if (i == 0) {
+                nomMisEnForme.append(Character.toUpperCase(caractere));
+            } else {
+                nomMisEnForme.append(Character.toLowerCase(caractere));
+            }
+        }
+
+        this.setTechnicienAssigne(nomMisEnForme.toString());
     }
 }

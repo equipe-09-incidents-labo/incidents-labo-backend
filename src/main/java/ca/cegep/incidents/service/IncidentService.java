@@ -93,10 +93,12 @@ public class IncidentService {
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
 
+        // validation
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
 
+        // mise en forme
         String nomNettoye = technicien.trim();
         StringBuilder nomMisEnForme = new StringBuilder();
         for (int i = 0; i < nomNettoye.length(); i++) {
@@ -110,6 +112,7 @@ public class IncidentService {
 
         incident.setTechnicienAssigne(nomMisEnForme.toString());
 
+        // transistion de statut
         if (incident.getStatut().equals(Statut.OUVERT)) {
             incident.setStatut(Statut.ASSIGNE);
         } else if (incident.getStatut().equals(Statut.ASSIGNE)) {
@@ -120,6 +123,7 @@ public class IncidentService {
             incident.setStatut(Statut.ASSIGNE);
         }
 
+        // logging
         System.out.println("Technicien " + incident.getTechnicienAssigne()
                 + " assigné à l'incident #" + incident.getId());
 

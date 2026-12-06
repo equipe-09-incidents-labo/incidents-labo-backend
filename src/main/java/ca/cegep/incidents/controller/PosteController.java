@@ -47,14 +47,14 @@ public class PosteController {
     @ResponseStatus(HttpStatus.CREATED)
     public Poste creer(@RequestBody Map<String, Object> corps) {
         String numero = (String) corps.get("numero");
-        Etat etat = (Etat) corps.getOrDefault("etat", Etat.FONCTIONNEL);
+        Etat etat = Etat.valueOf((String) corps.getOrDefault("etat", Etat.FONCTIONNEL));
         Long localId = Long.valueOf(corps.get("localId").toString());
         return service.creer(numero, etat, localId);
     }
 
     @PatchMapping("/{id}/etat")
-    public Poste changerEtat(@PathVariable Long id, @RequestBody Map<String, Etat> corps) {
-        return service.changerEtat(id, corps.get("etat"));
+    public Poste changerEtat(@PathVariable Long id, @RequestBody Map<String, String> corps) {
+        return service.changerEtat(id, Etat.valueOf((String) corps.get("etat")));
     }
 
     @DeleteMapping("/{id}")

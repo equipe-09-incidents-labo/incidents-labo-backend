@@ -11,6 +11,7 @@ import ca.cegep.incidents.common.enums.Priorite;
 import ca.cegep.incidents.common.enums.Statut;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 
@@ -41,14 +42,13 @@ public class IncidentService {
         verifierPosteExiste(posteId);
 
         Incident incident = new Incident(
-            null,
-            description,
-            priorite,
-            Statut.OUVERT,
-            posteId,
-            LocalDateTime.now(),
-            technicienAssigne
-        );
+                null,
+                description,
+                priorite,
+                Statut.OUVERT,
+                posteId,
+                LocalDateTime.now(),
+                technicienAssigne);
         return repository.save(incident);
     }
 
@@ -77,7 +77,9 @@ public class IncidentService {
         if (incident.getStatut() == Statut.FERME) {
             throw new IllegalStateException("Impossible de modifier le statut d'un incident déjà fermé");
         }
+        Statut ancienStatut = incident.getStatut();
         incident.setStatut(nouveauStatut);
+        incident.enregistrerChangementStatut(ancienStatut, nouveauStatut);
         return repository.save(incident);
     }
 
@@ -90,9 +92,12 @@ public class IncidentService {
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
-
+        Statut ancienStatut = incident.getStatut();
         incident.nettoieEtSetTechnicienAssigne(technicien);
         incident.transitionDeStatut();
+        if (incident.getStatut() != ancienStatut) {
+            incident.enregistrerChangementStatut(ancienStatut, incident.getStatut());
+        }
 
         LOGGER.info("Technicien {} assigné à l'incident #{}", incident.getTechnicienAssigne(), incident.getId());
 
@@ -123,5 +128,9 @@ public class IncidentService {
     private void verifierPosteExiste(Long posteId) {
         posteRepository.findById(posteId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Poste", posteId));
+    }
+
+    public List<ChangementStatut> listerHistoriqueStatuts(Long id) {
+        return trouver(id).getHistoriqueStatuts();
     }
 }

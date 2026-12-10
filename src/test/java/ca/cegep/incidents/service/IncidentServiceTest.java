@@ -1,6 +1,10 @@
 package ca.cegep.incidents.service;
 
+import ca.cegep.incidents.common.enums.Priorite;
 import ca.cegep.incidents.repository.IncidentRepository;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,11 +23,16 @@ class IncidentServiceTest {
     private IncidentRepository repository;
 
     @Test
-    @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
+    // @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
         // Arrange : service sans dépendance à mocker pour ce test
+        IncidentService methodService = new IncidentService(new IncidentRepository());
+
         // Act : appeler calculerDelaiCibleHeures("HAUTE", ...) avec une valeur qui dépasse le plafond
+        int delai = methodService.calculerDelaiCibleHeures(Priorite.HAUTE, 8);
+
         // Assert : le résultat ne doit jamais dépasser 4
+        assertTrue(delai <= 4);
     }
 
     @Test

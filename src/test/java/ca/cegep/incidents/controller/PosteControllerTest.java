@@ -143,9 +143,11 @@ class PosteControllerTest {
                         .thenReturn(new Poste(1L, "Poste 1", Etat.HORS_SERVICE, 1L));
 
                 // Act
-                ResultActions resultat = mockMvc.perform(patch("/api/postes/1/etat")
-                                                .contentType(MediaType.APPLICATION_JSON)
-                                                .content("{\"etat\":\"HORS_SERVICE\"}"));
+                ResultActions resultat = mockMvc.perform(
+                        patch("/api/postes/1/etat")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"etat\":\"HORS_SERVICE\"}")
+                        );
 
                 // Assert
                 resultat.andExpect(status().isOk())
@@ -159,6 +161,7 @@ class PosteControllerTest {
 
                 // Assert
                 resultat.andExpect(status().isNoContent());
+                
                 verify(service).supprimer(1L);
         }
 }

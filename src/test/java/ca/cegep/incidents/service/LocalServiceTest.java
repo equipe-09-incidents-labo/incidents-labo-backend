@@ -62,8 +62,7 @@ class LocalServiceTest {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         // Act
-        RessourceIntrouvableException ex =
-                assertThrows(RessourceIntrouvableException.class, () -> service.trouver(99L));
+        RessourceIntrouvableException ex = assertThrows(RessourceIntrouvableException.class, () -> service.trouver(99L));
 
         // Assert
         assertEquals("Local introuvable avec l'id 99", ex.getMessage());

@@ -5,14 +5,21 @@ import java.time.LocalDateTime;
 import ca.cegep.incidents.common.enums.Priorite;
 import ca.cegep.incidents.common.enums.Statut;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * MODÈLE : un incident signalé par un étudiant sur un {@link Poste} d'un local.
  * 
  * DONE
- * Code smell volontaire (semaine 6) : Primitive Obsession — {@code priorite} et {@code statut}
- * sont représentés par de simples {@code String} partout dans le code (modèle, service,
- * contrôleur) plutôt que par des enums, ce qui autorise des valeurs invalides et disperse la
- * logique de validation/transition. À réusiner avec des enums (ex. {@code Priorite}, {@code Statut}).
+ * Code smell volontaire (semaine 6) : Primitive Obsession — {@code priorite} et
+ * {@code statut}
+ * sont représentés par de simples {@code String} partout dans le code (modèle,
+ * service,
+ * contrôleur) plutôt que par des enums, ce qui autorise des valeurs invalides
+ * et disperse la
+ * logique de validation/transition. À réusiner avec des enums (ex.
+ * {@code Priorite}, {@code Statut}).
  */
 public class Incident {
 
@@ -23,6 +30,7 @@ public class Incident {
     private Long posteId;
     private LocalDateTime dateSignalement;
     private String technicienAssigne;
+    private List<ChangementStatut> historiqueStatuts = new ArrayList<>();
 
     public Incident() {
     }
@@ -36,6 +44,10 @@ public class Incident {
         this.posteId = posteId;
         this.dateSignalement = dateSignalement;
         this.technicienAssigne = technicienAssigne;
+        if (statut != null) {
+            LocalDateTime date = dateSignalement != null ? dateSignalement : LocalDateTime.now();
+            this.historiqueStatuts.add(new ChangementStatut(null, statut, date));
+        }
     }
 
     // Setters & Getters
@@ -124,5 +136,13 @@ public class Incident {
         }
 
         this.setTechnicienAssigne(nomMisEnForme.toString());
+    }
+
+    public List<ChangementStatut> getHistoriqueStatuts() {
+        return this.historiqueStatuts;
+    }
+
+    public void enregistrerChangementStatut(Statut ancienStatut, Statut nouveauStatut) {
+        this.historiqueStatuts.add(new ChangementStatut(ancienStatut, nouveauStatut, LocalDateTime.now()));
     }
 }

@@ -12,6 +12,7 @@ import ca.cegep.incidents.common.enums.Statut;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
 
 /** Logique métier des incidents. */
 @Service
@@ -20,9 +21,11 @@ public class IncidentService {
     private static final Logger LOGGER = LoggerFactory.getLogger(IncidentService.class);
 
     private final IncidentRepository repository;
+    private final PosteRepository posteRepository;
 
-    public IncidentService(IncidentRepository repository) {
+    public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
         this.repository = repository;
+        this.posteRepository = posteRepository;
     }
 
     public List<Incident> lister() {
@@ -33,25 +36,17 @@ public class IncidentService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
     }
 
-    // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
-    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
     public Incident creer(String description, Priorite priorite, Long posteId, String technicienAssigne) {
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("La description est obligatoire");
-        }
-        if (priorite == null) {
-            throw new IllegalArgumentException("La priorité est obligatoire");
-        }
-        if (posteId == null) {
-            throw new IllegalArgumentException("Le posteId est obligatoire");
-        }
+        validerChampsObligatoires(description, priorite, posteId);
+        verifierPosteExiste(posteId);
+
         Incident incident = new Incident(
-            null, 
-            description, 
-            priorite, 
-            Statut.OUVERT, 
+            null,
+            description,
+            priorite,
+            Statut.OUVERT,
             posteId,
-            LocalDateTime.now(), 
+            LocalDateTime.now(),
             technicienAssigne
         );
         return repository.save(incident);
@@ -59,15 +54,9 @@ public class IncidentService {
 
     public Incident modifier(Long id, String description, Priorite priorite, Long posteId, String technicienAssigne) {
         Incident incident = trouver(id);
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("La description est obligatoire");
-        }
-        if (priorite == null) {
-            throw new IllegalArgumentException("La priorité est obligatoire");
-        }
-        if (posteId == null) {
-            throw new IllegalArgumentException("Le posteId est obligatoire");
-        }
+        validerChampsObligatoires(description, priorite, posteId);
+        verifierPosteExiste(posteId);
+
         incident.setDescription(description);
         incident.setPriorite(priorite);
         incident.setPosteId(posteId);
@@ -80,48 +69,36 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
-    // incident déjà FERME. Un incident fermé devrait rester immuable.
     public Incident changerStatut(Long id, Statut nouveauStatut) {
+        if (nouveauStatut == null) {
+            throw new IllegalArgumentException("Le nouveau statut est obligatoire");
+        }
         Incident incident = trouver(id);
+        if (incident.getStatut() == Statut.FERME) {
+            throw new IllegalStateException("Impossible de modifier le statut d'un incident déjà fermé");
+        }
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }
 
-    /** DONE
-     * Assigne un technicien à un incident et met à jour son statut.
-     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange validation,
-     * mise en forme du nom, journalisation et transition de statut, au lieu de déléguer
-     * chacune de ces responsabilités à une méthode dédiée.
-     */
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
 
-        // validation
+        if (incident.getStatut() == Statut.FERME) {
+            throw new IllegalStateException("Impossible d'assigner un technicien à un incident fermé");
+        }
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
 
-        // mise en forme
         incident.nettoieEtSetTechnicienAssigne(technicien);
-
-        // transistion de statut
         incident.transitionDeStatut();
 
-        // logging
         LOGGER.info("Technicien {} assigné à l'incident #{}", incident.getTechnicienAssigne(), incident.getId());
 
         return repository.save(incident);
     }
 
-
-    /** DONE
-     * Calcule le délai cible de résolution (en heures) selon la priorité, plafonné.
-     * Deux smells volontaires (semaine 6) : nombres magiques (plafonds/facteurs codés en dur)
-     * et chaîne de conditions répétée sur une String (la même structure « facteur × heures,
-     * plafonné » est répétée 3 fois). À réusiner avec des constantes nommées et un enum Priorite
-     * (voir aussi le smell Primitive Obsession documenté sur {@link ca.cegep.incidents.model.Incident}).
-     */
     public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
         if (heuresEcoulees <= 0) {
             return 0;
@@ -129,5 +106,22 @@ public class IncidentService {
 
         int delai = (int) (heuresEcoulees * priorite.getFacteurDelai());
         return Math.min(delai, priorite.getMaxDelai());
+    }
+
+    private void validerChampsObligatoires(String description, Priorite priorite, Long posteId) {
+        if (description == null || description.isBlank()) {
+            throw new IllegalArgumentException("La description est obligatoire");
+        }
+        if (priorite == null) {
+            throw new IllegalArgumentException("La priorité est obligatoire");
+        }
+        if (posteId == null) {
+            throw new IllegalArgumentException("Le posteId est obligatoire");
+        }
+    }
+
+    private void verifierPosteExiste(Long posteId) {
+        posteRepository.findById(posteId)
+                .orElseThrow(() -> new RessourceIntrouvableException("Poste", posteId));
     }
 }

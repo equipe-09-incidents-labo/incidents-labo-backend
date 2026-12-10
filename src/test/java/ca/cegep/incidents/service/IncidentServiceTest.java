@@ -11,16 +11,30 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/**
- * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
- * Implémentez les 3 tests ci-dessous : 1 simple (sans mock), 1 sur une exception
- * (assertThrows), 1 avec mock (Mockito, vérifiez les interactions avec verify(...)).
- */
+import ca.cegep.incidents.common.enums.Etat;
+import ca.cegep.incidents.common.enums.Priorite;
+import ca.cegep.incidents.common.enums.Statut;
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
+
 @ExtendWith(MockitoExtension.class)
 class IncidentServiceTest {
 
     @Mock
     private IncidentRepository repository;
+
+    @Mock
+    private PosteRepository posteRepository;
+
+    private IncidentService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new IncidentService(repository, posteRepository);
+    }
 
     @Test
     // @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
@@ -36,18 +50,64 @@ class IncidentServiceTest {
     }
 
     @Test
-    @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit lever une exception (bogue à corriger avant ce test)")
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
-        // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
-        // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
-        // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+        Incident incidentFerme = new Incident(
+                1L, "Écran noir", Priorite.HAUTE, Statut.FERME, 1L, LocalDateTime.now(), "Alice"
+        );
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
+
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, Statut.EN_COURS));
+        verify(repository, never()).save(any());
     }
 
     @Test
-    @Disabled("À implémenter : creer() doit enregistrer l'incident via le repository (mock)")
     void creer_incidentValide_estSauvegardeParLeRepository() {
-        // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner l'argument
-        // Act : service.creer(...)
-        // Assert : verify(repository).save(any())
+        Poste posteExistant = new Poste(1L, "Poste 1", Etat.FONCTIONNEL, 1L);
+        when(posteRepository.findById(1L)).thenReturn(Optional.of(posteExistant));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Incident resultat = service.creer("Clavier brisé", Priorite.MOYENNE, 1L, null);
+
+        assertEquals(Statut.OUVERT, resultat.getStatut());
+        assertEquals(1L, resultat.getPosteId());
+        verify(posteRepository).findById(1L);
+        verify(repository).save(any(Incident.class));
+    }
+
+    @Test
+    void creer_posteInexistant_lanceRessourceIntrouvableException() {
+        when(posteRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.creer("Écran noir", Priorite.HAUTE, 999L, null));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void modifier_posteInexistant_lanceRessourceIntrouvableException() {
+        Incident existant = new Incident(
+                1L, "Ancien", Priorite.BASSE, Statut.OUVERT, 1L, LocalDateTime.now(), null
+        );
+        when(repository.findById(1L)).thenReturn(Optional.of(existant));
+        when(posteRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.modifier(1L, "Nouveau", Priorite.HAUTE, 999L, null));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentOuvertSansTechnicien_metEnFormeEtPasseAssigne() {
+        Incident ouvert = new Incident(
+                1L, "Souris bloquée", Priorite.BASSE, Statut.OUVERT, 1L, LocalDateTime.now(), null
+        );
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Incident resultat = service.assignerTechnicien(1L, "  aLiCe ");
+
+        assertEquals("Alice", resultat.getTechnicienAssigne());
+        assertEquals(Statut.ASSIGNE, resultat.getStatut());
+        verify(repository).save(any(Incident.class));
     }
 }

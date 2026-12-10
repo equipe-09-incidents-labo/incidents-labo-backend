@@ -1,25 +1,26 @@
 # Stage 1: Build the Spring Boot JAR with JDK 25
-FROM eclipse-temurin:25-jdk AS builder
+FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /app
 
-# Copy Maven wrapper and pom.xml first to leverage Docker layer cache
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
+# Copy Maven wrapper and pom.xml first so Docker caches dependencies
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
 RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
 
-# Copy source code and package the application
-COPY src/ src/
-RUN ./mvnw package -DskipTests -B
+# Copy source code and build the JAR (tests run in CI)
+COPY src src
+RUN ./mvnw clean package -DskipTests -B
 
-# Stage 2: Minimal runtime image with JRE 25 (non-root user)
-FROM eclipse-temurin:25-jre
+# Stage 2: Small runtime image with JRE 25
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
-RUN groupadd --system appgroup && useradd --system --gid appgroup appuser
-COPY --from=builder /app/target/*.jar app.jar
+# Run the app as a non-root user for security
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=build /app/target/*.jar app.jar
 RUN chown appuser:appgroup app.jar
 
 USER appuser
 EXPOSE 8080
-
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import ca.cegep.incidents.common.enums.Priorite;
 import ca.cegep.incidents.common.enums.Statut;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.service.IncidentService;
 
 /** CONTRÔLEUR REST : signalement et suivi des incidents. */
@@ -81,5 +82,10 @@ public class IncidentController {
     public Map<String, Integer> delaiCible(@PathVariable Long id, @RequestParam int heuresEcoulees) {
         Incident incident = service.trouver(id);
         return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
+    }
+
+    @GetMapping("/{id}/historique")
+    public List<ChangementStatut> listerHistorique(@PathVariable Long id) {
+        return service.listerHistoriqueStatuts(id);
     }
 }

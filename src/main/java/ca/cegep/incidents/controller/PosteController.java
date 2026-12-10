@@ -47,7 +47,7 @@ public class PosteController {
     @ResponseStatus(HttpStatus.CREATED)
     public Poste creer(@RequestBody Map<String, Object> corps) {
         String numero = (String) corps.get("numero");
-        Etat etat = Etat.valueOf((String) corps.getOrDefault("etat", Etat.FONCTIONNEL));
+        Etat etat = Etat.valueOf((String) corps.getOrDefault("etat", Etat.FONCTIONNEL.name().toString()));
         Long localId = Long.valueOf(corps.get("localId").toString());
         return service.creer(numero, etat, localId);
     }

@@ -111,7 +111,7 @@ public class Incident {
     }
 
     public void nettoieEtSetTechnicienAssigne(String nomTechnicien) {
-        String nomNettoye = technicienAssigne.trim();
+        String nomNettoye = nomTechnicien.trim();
         StringBuilder nomMisEnForme = new StringBuilder();
 
         for (int i = 0; i < nomNettoye.length(); i++) {

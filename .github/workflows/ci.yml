@@ -1,0 +1,166 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    tags: [ 'v*.*.*' ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  # 1. Build, tests, JaCoCo coverage, and SonarCloud
+  test-and-analyze:
+    runs-on: ubuntu-latest
+    steps:
+      # Fetch full git history for SonarCloud
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Install JDK 25 and cache Maven dependencies
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+
+      # Compile, run tests, and generate the JaCoCo report
+      - name: Build, test, and run JaCoCo
+        run: |
+          chmod +x mvnw
+          ./mvnw -B clean verify
+
+      # Save Surefire test reports even if tests fail
+      - name: Upload Surefire test report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: surefire-report
+          path: target/surefire-reports/
+
+      # Save JaCoCo coverage report
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+
+      # Run SonarCloud analysis if SONAR_TOKEN is set
+      - name: Run SonarCloud analysis
+        if: ${{ env.SONAR_TOKEN != '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          ARGS="-Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }} -Dsonar.host.url=https://sonarcloud.io"
+          if [ -n "${{ vars.SONAR_ORGANIZATION }}" ]; then
+            ARGS="$ARGS -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}"
+          fi
+          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar $ARGS
+
+      # Build the JAR file for the release
+      - name: Package application JAR
+        run: ./mvnw -B package -DskipTests
+
+      # Upload the JAR so the release job can use it
+      - name: Upload application JAR
+        uses: actions/upload-artifact@v5
+        with:
+          name: application-jar
+          path: target/*.jar
+
+  # 2. Docker build, Trivy scan, and push to GHCR
+  build-and-push-image:
+    needs: test-and-analyze
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # GHCR requires lowercase owner names
+      - name: Lowercase repository owner name
+        run: echo "OWNER_LC=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+
+      # Build the image locally so Trivy can scan it
+      - name: Build Docker image for security scan
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:scan
+
+      # Scan the image for HIGH and CRITICAL vulnerabilities
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: 'ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:scan'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      # Log in to GHCR only on main or version tags
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Generate version, latest, and commit SHA tags
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend
+          tags: |
+            type=semver,pattern=v{{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+
+      # Push the Docker image to GHCR on main or version tags
+      - name: Push Docker image to GHCR
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  # 3. Create a GitHub Release on version tags (vX.Y.Z)
+  release:
+    needs: build-and-push-image
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      # Download the JAR built in the first job
+      - name: Download packaged JAR
+        uses: actions/download-artifact@v5
+        with:
+          name: application-jar
+          path: target/
+
+      # Create the GitHub Release with auto-generated notes and the JAR
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: target/*.jar

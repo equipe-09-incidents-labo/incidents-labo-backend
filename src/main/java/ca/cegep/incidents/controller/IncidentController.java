@@ -1,8 +1,10 @@
 package ca.cegep.incidents.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ca.cegep.incidents.common.enums.Priorite;
 import ca.cegep.incidents.common.enums.Statut;
+import ca.cegep.incidents.model.FiltreIncidents;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
 
@@ -33,8 +36,14 @@ public class IncidentController {
     }
 
     @GetMapping
-    public List<Incident> lister() {
-        return service.lister();
+    public List<Incident> lister(
+            @RequestParam(required = false) String recherche,
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return service.lister(new FiltreIncidents(recherche, localId, priorite, statut, dateDebut, dateFin));
     }
 
     @GetMapping("/{id}")

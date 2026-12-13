@@ -1,6 +1,7 @@
 package ca.cegep.incidents.service;
 
 import java.time.Duration;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,7 +91,9 @@ public class StatistiquesService {
 
         double totalHeures = 0.0;
         for (Incident incident : resolus) {
-            long minutes = Duration.between(incident.getDateSignalement(), incident.getDateResolution()).toMinutes();
+            long minutes = Duration.between(
+                    incident.getDateSignalement().atZone(ZoneOffset.UTC),
+                    incident.getDateResolution().atZone(ZoneOffset.UTC)).toMinutes();
             totalHeures += Math.max(0L, minutes) / 60.0;
         }
 

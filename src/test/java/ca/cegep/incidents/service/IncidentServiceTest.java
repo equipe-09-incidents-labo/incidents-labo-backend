@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
@@ -110,6 +111,20 @@ class IncidentServiceTest {
         assertEquals("Alice", resultat.getTechnicienAssigne());
         assertEquals(Statut.ASSIGNE, resultat.getStatut());
         verify(repository).save(any(Incident.class));
+    }
+
+    @Test
+    void changerStatut_versResolu_enregistreDateResolution() {
+        Incident ouvert = new Incident(
+                1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), "Alice"
+        );
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Incident resultat = service.changerStatut(1L, Statut.RESOLU);
+
+        assertEquals(Statut.RESOLU, resultat.getStatut());
+        assertNotNull(resultat.getDateResolution());
     }
 
     // ---------- lister(FiltreIncidents) ----------

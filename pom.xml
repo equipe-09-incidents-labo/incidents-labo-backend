@@ -82,19 +82,19 @@
                             </excludes>
                             <rules>
                                 <rule>
-                                    <element>PACKAGE</element>
+                                    <element>BUNDLE</element>
                                     <limits>
-                                        <!-- 75 % de lignes couvertes (0% for now) -->
+                                        <!-- 55 % de lignes couvertes (0% for now) -->
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.00</minimum> 
+                                            <minimum>0.55</minimum> 
                                         </limit>
-                                        <!-- 60 % de branches couvertes (0% for now) -->
+                                        <!-- 45 % de branches couvertes (0% for now) -->
                                         <limit>
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.00</minimum>
+                                            <minimum>0.45</minimum>
                                         </limit>
                                     </limits>
                                 </rule>

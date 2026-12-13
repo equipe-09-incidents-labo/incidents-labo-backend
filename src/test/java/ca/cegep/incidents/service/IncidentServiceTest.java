@@ -6,16 +6,18 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
-import org.mockito.Mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import ca.cegep.incidents.common.enums.Etat;
@@ -27,6 +29,7 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
+import ca.cegep.incidents.model.ChangementStatut;
 
 @ExtendWith(MockitoExtension.class)
 class IncidentServiceTest {
@@ -53,8 +56,7 @@ class IncidentServiceTest {
     @Test
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
         Incident incidentFerme = new Incident(
-                1L, "Écran noir", Priorite.HAUTE, Statut.FERME, 1L, LocalDateTime.now(), "Alice"
-        );
+                1L, "Écran noir", Priorite.HAUTE, Statut.FERME, 1L, LocalDateTime.now(), "Alice");
         when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
 
         assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, Statut.EN_COURS));
@@ -87,8 +89,7 @@ class IncidentServiceTest {
     @Test
     void modifier_posteInexistant_lanceRessourceIntrouvableException() {
         Incident existant = new Incident(
-                1L, "Ancien", Priorite.BASSE, Statut.OUVERT, 1L, LocalDateTime.now(), null
-        );
+                1L, "Ancien", Priorite.BASSE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
         when(repository.findById(1L)).thenReturn(Optional.of(existant));
         when(posteRepository.findById(999L)).thenReturn(Optional.empty());
 
@@ -100,8 +101,7 @@ class IncidentServiceTest {
     @Test
     void assignerTechnicien_incidentOuvertSansTechnicien_metEnFormeEtPasseAssigne() {
         Incident ouvert = new Incident(
-                1L, "Souris bloquée", Priorite.BASSE, Statut.OUVERT, 1L, LocalDateTime.now(), null
-        );
+                1L, "Souris bloquée", Priorite.BASSE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
         when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
         when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -110,6 +110,58 @@ class IncidentServiceTest {
         assertEquals("Alice", resultat.getTechnicienAssigne());
         assertEquals(Statut.ASSIGNE, resultat.getStatut());
         verify(repository).save(any(Incident.class));
+    }
+
+    @Test
+    void changerStatut_enregistreLaTransitionDansLHistorique() {
+        // Arrange: create an open incident and mock the repository
+        Incident incident = new Incident(
+                1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act: change its status to EN_COURS and read the history
+        service.changerStatut(1L, Statut.EN_COURS);
+        List<ChangementStatut> historique = service.listerHistoriqueStatuts(1L);
+
+        // Assert: history has 2 entries (initial OUVERT + transition OUVERT -> EN_COURS)
+        assertEquals(2, historique.size());
+        assertEquals(Statut.OUVERT, historique.get(1).ancienStatut());
+        assertEquals(Statut.EN_COURS, historique.get(1).nouveauStatut());
+        assertNotNull(historique.get(1).dateChangement());
+    }
+
+    @Test
+    void assignerTechnicien_enregistreTransitionOuvertVersAssigne() {
+        // Arrange: create an open incident and mock the repository
+        Incident incident = new Incident(
+                1L, "Clavier", Priorite.MOYENNE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act: assign a technician and read the history
+        service.assignerTechnicien(1L, "bob");
+        List<ChangementStatut> historique = service.listerHistoriqueStatuts(1L);
+
+        // Assert: history recorded the automatic transition OUVERT -> ASSIGNE
+        assertEquals(2, historique.size());
+        assertEquals(Statut.OUVERT, historique.get(1).ancienStatut());
+        assertEquals(Statut.ASSIGNE, historique.get(1).nouveauStatut());
+    }
+
+    @Test
+    void assignerTechnicien_dejaAssigne_neDupliquePasLHistorique() {
+        // Arrange: incident is already ASSIGNE
+        Incident incident = new Incident(
+                1L, "Clavier", Priorite.MOYENNE, Statut.ASSIGNE, 1L, LocalDateTime.now(), "Alice");
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act: assign another technician
+        service.assignerTechnicien(1L, "bob");
+
+        // Assert: status did not change, so history still has only 1 entry
+        assertEquals(1, service.listerHistoriqueStatuts(1L).size());
     }
 
     // ---------- lister(FiltreIncidents) ----------

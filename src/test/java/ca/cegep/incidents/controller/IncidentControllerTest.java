@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import ca.cegep.incidents.common.enums.Priorite;
 import ca.cegep.incidents.common.enums.Statut;
 import ca.cegep.incidents.exception.GestionnaireErreurs;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.FiltreIncidents;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentExportService;
@@ -106,6 +107,19 @@ class IncidentControllerTest {
                         .param("dateFin", "2026-06-10"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erreur").value("La date de début doit précéder la date de fin"));
+    }
+
+    @Test
+    void listerHistorique_retourneLHistoriqueDuService() {
+        // Arrange: mock one status history entry
+        ChangementStatut entree = new ChangementStatut(null, Statut.OUVERT, LocalDateTime.now());
+        when(service.listerHistoriqueStatuts(1L)).thenReturn(List.of(entree));
+
+        // Act: call controller method directly
+        List<ChangementStatut> resultat = controller.listerHistorique(1L);
+
+        // Assert: controller returns the list from the service
+        assertEquals(1, resultat.size());
     }
 
     @Test

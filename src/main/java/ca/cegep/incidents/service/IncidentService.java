@@ -86,6 +86,11 @@ public class IncidentService {
             throw new IllegalStateException("Impossible de modifier le statut d'un incident déjà fermé");
         }
         incident.setStatut(nouveauStatut);
+        // Record resolution timestamp the first time an incident is resolved or closed
+        if ((nouveauStatut == Statut.RESOLU || nouveauStatut == Statut.FERME)
+                && incident.getDateResolution() == null) {
+            incident.setDateResolution(LocalDateTime.now());
+        }
         return repository.save(incident);
     }
 

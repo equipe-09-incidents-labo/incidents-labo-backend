@@ -1,0 +1,29 @@
+# Backend container settings
+backend:
+  name: incidents-labo-backend
+  image: ghcr.io/equipe-09-incidents-labo/incidents-labo-backend
+  tag: "v1.0.0"
+  replicas: 1
+  port: 8080
+
+# Frontend container settings (nginx-unprivileged listens on 8080)
+frontend:
+  name: incidents-labo-frontend
+  image: ghcr.io/equipe-09-incidents-labo/incidents-labo-frontend
+  tag: "v1.0.0"
+  replicas: 1
+  port: 8080
+
+# Non-sensitive backend configuration (ConfigMap)
+config:
+  springApplicationName: "incidents-labo-api"
+  serverPort: "8080"
+
+# Sensitive configuration (Secret)
+secret:
+  apiKey: "incidents-labo-secret-key"
+
+# Ingress routing settings
+ingress:
+  enabled: true
+  className: nginx

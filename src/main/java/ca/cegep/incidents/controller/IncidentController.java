@@ -1,9 +1,16 @@
 package ca.cegep.incidents.controller;
 
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -18,7 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ca.cegep.incidents.common.enums.Priorite;
 import ca.cegep.incidents.common.enums.Statut;
+import ca.cegep.incidents.model.FiltreIncidents;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.ChangementStatut;
+import ca.cegep.incidents.service.IncidentExportService;
 import ca.cegep.incidents.service.IncidentService;
 
 /** CONTRÔLEUR REST : signalement et suivi des incidents. */
@@ -27,14 +37,39 @@ import ca.cegep.incidents.service.IncidentService;
 public class IncidentController {
 
     private final IncidentService service;
+    private final IncidentExportService exportService;
 
-    public IncidentController(IncidentService service) {
+    public IncidentController(IncidentService service, IncidentExportService exportService) {
         this.service = service;
+        this.exportService = exportService;
     }
 
     @GetMapping
-    public List<Incident> lister() {
-        return service.lister();
+    public List<Incident> lister(
+            @RequestParam(required = false) String recherche,
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return service.lister(new FiltreIncidents(recherche, localId, priorite, statut, dateDebut, dateFin));
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exporter(
+            @RequestParam(required = false) String recherche,
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        String csv = exportService.exporterCsv(
+                new FiltreIncidents(recherche, localId, priorite, statut, dateDebut, dateFin));
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("incidents.csv").build().toString())
+                .body(csv.getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/{id}")
@@ -81,5 +116,9 @@ public class IncidentController {
     public Map<String, Integer> delaiCible(@PathVariable Long id, @RequestParam int heuresEcoulees) {
         Incident incident = service.trouver(id);
         return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
+    }
+    @GetMapping("/{id}/historique")
+    public List<ChangementStatut> listerHistorique(@PathVariable Long id) {
+        return service.listerHistoriqueStatuts(id);
     }
 }

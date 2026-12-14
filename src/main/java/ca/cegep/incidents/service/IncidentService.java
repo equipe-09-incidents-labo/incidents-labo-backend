@@ -87,6 +87,11 @@ public class IncidentService {
         }
         Statut ancienStatut = incident.getStatut();
         incident.setStatut(nouveauStatut);
+        // Record resolution timestamp the first time an incident is resolved or closed
+        if ((nouveauStatut == Statut.RESOLU || nouveauStatut == Statut.FERME)
+                && incident.getDateResolution() == null) {
+            incident.setDateResolution(LocalDateTime.now());
+        }
         incident.enregistrerChangementStatut(ancienStatut, nouveauStatut);
         return repository.save(incident);
     }

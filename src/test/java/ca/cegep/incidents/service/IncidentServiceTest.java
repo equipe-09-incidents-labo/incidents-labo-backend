@@ -113,6 +113,20 @@ class IncidentServiceTest {
     }
 
     @Test
+    void changerStatut_versResolu_enregistreDateResolution() {
+        Incident ouvert = new Incident(
+                1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), "Alice"
+        );
+        when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+        when(repository.save(any(Incident.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Incident resultat = service.changerStatut(1L, Statut.RESOLU);
+
+        assertEquals(Statut.RESOLU, resultat.getStatut());
+        assertNotNull(resultat.getDateResolution());
+    }
+
+    @Test
     void changerStatut_enregistreLaTransitionDansLHistorique() {
         // Arrange: create an open incident and mock the repository
         Incident incident = new Incident(
